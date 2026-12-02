@@ -1,6 +1,6 @@
-# Website Portofolio & Blog Pribadi (AFL-1)
+# Website Portofolio & Blog Pribadi (AFL-2)
 
-Website portofolio dan blog pribadi yang dibangun menggunakan framework **Laravel** dengan arsitektur **MVC (Model-View-Controller)**, **Blade Templating Engine**, dan **Bootstrap 5**. Proyek ini dikembangkan untuk memenuhi tugas Assessment for Learning 1 (AFL-1).
+Website portofolio dan blog pribadi dinamis yang dibangun menggunakan framework **Laravel** dengan arsitektur **MVC (Model-View-Controller)**, **Eloquent ORM**, **MySQL**, **Blade Templating Engine**, dan **Bootstrap 5**. Proyek ini merupakan pengembangan lanjutan dari AFL-1 untuk memenuhi tugas Assessment for Learning 2 (AFL-2).
 
 **Identitas Mahasiswa:**
 - **Nama:** Frederich Irawan
@@ -10,19 +10,37 @@ Website portofolio dan blog pribadi yang dibangun menggunakan framework **Larave
 
 ## Fitur & Halaman Utama
 
-- **Home (`/`):** Halaman beranda berisi foto profil, perkenalan singkat, serta tombol navigasi ke halaman Portofolio dan Tentang Saya.
-- **About (`/about`):** Informasi mengenai latar belakang, keahlian, dan pengalaman.
-- **Portfolio (`/portfolio`):** Menampilkan daftar karya/proyek menggunakan *reusable* Blade Component (`<x-portfolio-card />`) dengan tata letak grid responsif dan *cropping* gambar rasio 16:9.
-- **Blog (`/blog`):** Daftar artikel dengan gambar, kategori, tanggal publikasi, dan ringkasan.
-- **Detail Blog (`/blog/{id}`):** Halaman dinamis yang menampilkan detail lengkap setiap artikel berdasarkan parameter `id` pada rute, lengkap dengan penanganan *error* `404` jika ID tidak ditemukan.
+### Halaman Publik
+- **Home (`/`):** Halaman beranda berisi profil singkat, 3 portofolio terbaru, dan 2 artikel blog terbaru yang diambil secara dinamis dari database.
+- **About (`/about`):** Informasi mengenai latar belakang, keahlian teknis, dan pengalaman.
+- **Portfolio (`/portfolio`):** Daftar karya/proyek menggunakan *reusable* Blade Component (`<x-portfolio_card />`), dilengkapi fitur pencarian (*search*), pengurutan (*sort*), dan paginasi Bootstrap 5.
+- **Blog (`/blog`):** Daftar artikel dengan gambar sampul, badge kategori, tanggal publikasi, ringkasan, serta fitur pencarian, pengurutan, dan paginasi.
+- **Detail Blog (`/blog/{slug}`):** Halaman dinamis yang menampilkan isi lengkap artikel berdasarkan `slug`, dilengkapi daftar komentar dan formulir untuk menambahkan komentar baru secara langsung ke database.
 - **Contact (`/contact`):** Halaman informasi dan formulir kontak.
+
+### Halaman Manajemen Data (CRUD)
+- **Kelola Portofolio (`/manage/portfolios`):** Fitur Create, Read, Update, dan Delete (CRUD) data portofolio, pemilihan relasi multi-teknologi (*checkbox*), serta unggah gambar proyek (maksimal 5 MB).
+- **Kelola Blog (`/manage/blogs`):** Fitur CRUD artikel blog, pemilihan kategori artikel, serta unggah gambar sampul (maksimal 5 MB).
+
+---
+
+## Struktur Database (6 Tabel Berelasi)
+
+Aplikasi menggunakan database MySQL (`webdev_afl2`) dengan struktur relasi berikut:
+1. **`portfolios`** — Menyimpan data proyek portofolio (`title`, `slug`, `description`, `image`, `published_at`).
+2. **`technologies`** — Menyimpan daftar teknologi/keahlian (`name`).
+3. **`portfolio_technologies`** — Tabel *pivot* untuk relasi *Many-to-Many* antara `portfolios` dan `technologies`.
+4. **`categories`** — Menyimpan kategori artikel blog (`name`, `slug`).
+5. **`blogs`** — Menyimpan artikel blog yang berelasi *One-to-Many* dengan `categories`.
+6. **`blog_comments`** — Menyimpan komentar pengunjung yang berelasi *One-to-Many* dengan `blogs`.
 
 ---
 
 ## Teknologi yang Digunakan
 
-- **Backend:** PHP & Laravel Framework
-- **Frontend:** Laravel Blade, HTML5, CSS3, Bootstrap 5 (CDN)
+- **Backend:** PHP & Laravel Framework (Eloquent ORM, Factory & Seeder)
+- **Database:** MySQL
+- **Frontend:** Laravel Blade, HTML5, CSS3, Bootstrap 5
 - **Local Development:** Laravel Herd
 
 ---
@@ -45,12 +63,25 @@ Website portofolio dan blog pribadi yang dibangun menggunakan framework **Larave
    cp .env.example .env
    ```
 
+   cek koneksi database
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=webdev_afl2
+   DB_USERNAME=root
+   DB_PASSWORD=
+
 4. **Generate Application Key:**
    ```bash
    php artisan key:generate
    ```
+5. **Jalankan migrasi tabel dan seeder:**
+   php artisan migrate --seed
 
-5. **Jalankan server lokal:**
+6. **Simbolic Link untuk penyimpanan gambar:**
+   php artisan storage:link
+
+7. **Jalankan server lokal:**
    ```bash
    php artisan serve
    ```
@@ -61,7 +92,8 @@ Website portofolio dan blog pribadi yang dibangun menggunakan framework **Larave
 ## Penggunaan AI
 
 Dalam pengerjaan proyek ini, AI digunakan sebagai alat bantu (*coding assistant*) untuk:
-- Membantu *debugging* dan memecahkan *error* pada Laravel (seperti *passing* data ke Blade Component, *routing* dinamis halaman detail blog, dan pemanggilan *path* aset lokal dengan helper `asset()`).
-- Memberikan referensi penggunaan *class* Bootstrap 5 untuk tata letak responsif dan pemotongan rasio gambar (`ratio-16x9` dan `object-fit-cover`).
+- Membantu perancangan skema migrasi relasi tabel, Model Factory, dan Database Seeder pada Laravel.
+- Membantu debugging dan pemecahan error terkait integrasi Eloquent ORM, validasi form CRUD, serta konfigurasi penyimpanan file (storage:link dan pemanggilan aset gambar).
+- Memberikan referensi penggunaan komponen Bootstrap 5 untuk tata letak responsif, tabel manajemen data, dan tampilan paginasi.
 
 Seluruh integrasi kode, penyesuaian konten, aset gambar, serta pengujian akhir dilakukan dan diverifikasi secara mandiri.

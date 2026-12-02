@@ -2,13 +2,25 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Blog;
+use App\Models\Portfolio;
 use Illuminate\Http\Request;
 
 class PageController extends Controller
 {
     public function home()
     {
-        return view('pages.home');
+        $portfolios = Portfolio::with('technologies')
+            ->latest('published_at')
+            ->take(3)
+            ->get();
+
+        $blogs = Blog::with('category')
+            ->latest('published_at')
+            ->take(2)
+            ->get();
+
+        return view('pages.home', compact('portfolios', 'blogs'));
     }
 
     public function about()
@@ -16,91 +28,86 @@ class PageController extends Controller
         return view('pages.about');
     }
 
-    public function portfolio()
+    public function portfolio(Request $request)
     {
-        // 3 Data Dummy Portofolio
-        $portfolios = [
-            [
-                'title' => 'Web Equipment Inventory', 
-                'image' => 'images/invent.png', 
-                'desc' => 'Aplikasi manajemen inventaris alat dengan fitur peminjaman barang dan penjadwalan ketersediaan stok.', 
-                'tech' => 'PHP, Bootstrap, BAAS'
-            ],
-            [
-                'title' => 'Android Countdown Timer', 
-                'image' => 'images/timer.jpg', 
-                'desc' => 'Aplikasi mobile untuk mengontrol timer LED jarak jauh yang dilengkapi dengan fitur manajemen preset waktu.', 
-                'tech' => 'Kotlin, Android Studio',
-                'crop' => true
-            ],
-            [
-                'title' => 'Self-Hosted Home Server', 
-                'image' => 'images/casa.png', 
-                'desc' => 'Infrastruktur server mandiri menggunakan Btrfs RAID 1, layanan berbasis Docker, dan jaringan remote aman via Tailscale.', 
-                'tech' => 'Ubuntu, CasaOS, Docker, Networking'
-            ]
-        ];
+        $query = Portfolio::with('technologies');
+
+        // Fitur Search (judul, deskripsi, atau nama teknologi)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('description', 'like', "%{$search}%")
+                  ->orWhereHas('technologies', function ($techQuery) use ($search) {
+                      $techQuery->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // Fitur Sort
+        match ($request->sort) {
+            'oldest' => $query->oldest('published_at'),
+            'title_asc' => $query->orderBy('title', 'asc'),
+            'title_desc' => $query->orderBy('title', 'desc'),
+            default => $query->latest('published_at'),
+        };
+
+        $portfolios = $query->paginate(6)->withQueryString();
 
         return view('pages.portfolio', compact('portfolios'));
     }
 
-    private function getblogs()
-    {   
-        return[
-            [
-            'id' => 1,
-            'title' => 'Tips Tuning Akustik Ruangan Menggunakan Smaart v9',
-            'date' => '15 Nov 2026',
-            'category' => 'Audio Engineering',
-            'summary' => 'Panduan dasar membaca fase dan magnitude untuk live sound.',
-            'image' => 'images/smaart.png'
-            ],
-            [
-            'id' => 2,
-            'title' => 'Membangun Otomatisasi Workflow dengan n8n & Telegram',
-            'date' => '02 Nov 2026',
-            'category' => 'IT Infrastructure',
-            'summary' => 'Cara menghubungkan trigger WhatsApp bot dengan notifikasi Telegram.', 'image' => 'images/n8n.png'
-            ],
-            [
-            'id' => 3,
-            'title' => 'Review: ASRock X870 Steel Legend WiFi untuk PC Build',
-            'date' => '20 Okt 2026',
-            'category' => 'Hardware',
-            'summary' => 'Performa motherboard ini saat dipasangkan dengan AMD Ryzen 7 7800X3D.','image' => 'images/mobo.png'
-            ],
-            [
-            'id' => 4,
-            'title' => 'Menerapkan Arsitektur MVC pada Proyek Web',
-            'date' => '10 Okt 2026',
-            'category' => 'Web Development',
-            'summary' => 'Pentingnya memisahkan logika data dan antarmuka dalam kerja tim.', 'image' => 'images/invent.png'
-            ],
-            [
-            'id' => 5,
-            'title' => 'Pentingnya Manajemen Jaringan menggunakan Ruijie Reyee',
-            'date' => '01 Okt 2026',
-            'category' => 'Networking',
-            'summary' => 'Mengatur gateway dan VLAN untuk keamanan akses remote server.', 'image' => 'images/ruijie.png',
-            ],
-        ];
-    }
-
-    public function blog()
+    public function blog(Request $request)
     {
-        $blogs = $this->getBlogs();
+        $query = Blog::with('category');
+
+        // Fitur Search (judul, isi artikel, atau nama kategori)
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('content', 'like', "%{$search}%")
+                  ->orWhereHas('category', function ($catQuery) use ($search) {
+                      $catQuery->where('name', 'like', "%{$search}%");
+                  });
+            });
+        }
+
+        // Fitur Sort
+        match ($request->sort) {
+            'oldest' => $query->oldest('published_at'),
+            'title_asc' => $query->orderBy('title', 'asc'),
+            'title_desc' => $query->orderBy('title', 'desc'),
+            default => $query->latest('published_at'),
+        };
+
+        $blogs = $query->paginate(6)->withQueryString();
+
         return view('pages.blog', compact('blogs'));
     }
 
-    public function blogDetail($id)
+    public function blogDetail(Blog $blog)
     {
-        $blog = collect($this->getBlogs())->firstWhere('id', (int) $id);
-
-        if (!$blog) {
-            abort(404);
-        }
+        $blog->load([
+            'category',
+            'comments' => fn ($query) => $query->latest(),
+        ]);
 
         return view('pages.blog_detail', compact('blog'));
+    }
+
+    public function storeComment(Request $request, Blog $blog)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:100',
+            'content' => 'required|string|max:1000',
+        ]);
+
+        $blog->comments()->create($validated);
+
+        return redirect()
+            ->route('blog.detail', $blog->slug)
+            ->with('success', 'Komentar berhasil ditambahkan!');
     }
 
     public function contact()

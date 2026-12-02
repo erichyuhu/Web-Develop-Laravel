@@ -17,6 +17,6 @@ class PortfolioCard extends Component
 
     public function render(): View|Closure|string
     {
-        return view('components.portfolio-card');
+        return view('components.portfolio_card');
     }
 }

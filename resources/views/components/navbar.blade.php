@@ -12,6 +12,16 @@
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('portfolio') ? 'active' : '' }}" href="{{ route('portfolio') }}">Portfolio</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('blog') ? 'active' : '' }}" href="{{ route('blog') }}">Blog</a></li>
                 <li class="nav-item"><a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="{{ route('contact') }}">Contact</a></li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('portfolios.*') ? 'active' : '' }}" href="{{ route('portfolios.index') }}">
+                        Kelola Portofolio
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {{ request()->routeIs('blogs.*') ? 'active' : '' }}" href="{{ route('blogs.index') }}">
+                        Kelola Blog
+                    </a>
+                </li>
             </ul>
         </div>
     </div>
